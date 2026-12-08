@@ -5,17 +5,11 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 First, run the development server:
 
 ```bash
-npm run dev
-# or
-npm run dev:custom
-# or
-PORT=4000 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
 bun dev
+# or
+bun run dev:custom
+# or
+PORT=4000 bun dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
@@ -23,15 +17,15 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 To run on a custom port, use either:
 
 ```bash
-PORT=4000 npm run dev
-npm run dev:custom
+PORT=4000 bun dev
+bun run dev:custom
 ```
 
 For production, you can also use:
 
 ```bash
-PORT=4000 npm run start
-npm run start:custom
+PORT=4000 bun run start
+bun run start:custom
 ```
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.

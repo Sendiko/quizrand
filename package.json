@@ -3,20 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "dev:custom": "PORT=${PORT:-3001} next dev",
-    "build": "node scripts/sync-db.mjs && next build",
-    "start": "next start",
-    "start:custom": "PORT=${PORT:-3001} next start",
+    "dev": "bun --bun next dev",
+    "dev:custom": "PORT=${PORT:-3001} bun --bun next dev",
+    "build": "bun scripts/sync-db.mjs && bun --bun next build",
+    "start": "bun --bun next start",
+    "start:custom": "PORT=${PORT:-3001} bun --bun next start",
     "lint": "eslint",
-    "db:generate": "node scripts/sync-db.mjs",
-    "db:use:sqlite": "node scripts/sync-db.mjs sqlite",
-    "db:use:mysql": "node scripts/sync-db.mjs mysql",
-    "db:push": "prisma db push",
-    "db:migrate": "prisma migrate dev",
-    "db:studio": "prisma studio",
-    "db:seed": "tsx scripts/seed.ts",
-    "db:import": "tsx scripts/import-quiz.ts"
+    "db:generate": "bun scripts/sync-db.mjs",
+    "db:use:sqlite": "bun scripts/sync-db.mjs sqlite",
+    "db:use:mysql": "bun scripts/sync-db.mjs mysql",
+    "db:push": "bunx prisma db push",
+    "db:migrate": "bunx prisma migrate dev",
+    "db:studio": "bunx prisma studio",
+    "db:seed": "bun scripts/seed.ts",
+    "db:import": "bun scripts/import-quiz.ts"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -41,7 +41,6 @@
     "eslint-config-next": "16.3.4",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
-    "tsx": "^4.23.13",
     "typescript": "^5"
   }
 }

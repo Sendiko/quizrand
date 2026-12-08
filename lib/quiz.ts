@@ -7,7 +7,7 @@ const SELECTION_COUNT_WORDS: Record<string, number> = {
 };
 
 export function getQuestionSelectionLimit(questionText: string): number | null {
-  const match = questionText.match(/\(\s*choose\s+(one|two|three|four|five|\d+)\s*\)/i);
+  const match = questionText.match(/\(\s*(?:choose|select)\s+(one|two|three|four|five|\d+)\s*\)/i);
 
   if (!match) {
     return null;

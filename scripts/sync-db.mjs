@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 import fs from 'node:fs';
 import path from 'node:path';
 import { execSync } from 'node:child_process';
@@ -100,7 +100,7 @@ if (shouldGenerate) {
       }
     }
 
-    execSync('npx prisma generate', {
+    execSync('bunx prisma generate', {
       cwd: projectRoot,
       stdio: 'inherit',
       env: { ...process.env, ...extraEnv },

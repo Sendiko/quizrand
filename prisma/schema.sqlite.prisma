@@ -49,6 +49,7 @@ model Question {
   id          String              @id @default(cuid())
   quizId      String
   header      String?
+  domain      String?
   text        String
   explanation String?
   order       Int                 @default(0)
@@ -57,22 +58,49 @@ model Question {
 
   quiz        Quiz                @relation(fields: [quizId], references: [id], onDelete: Cascade)
   options     Option[]
+  references  Reference[]
+  images      QuestionImage[]
   answers     QuizAttemptAnswer[]
 
   @@map("questions")
 }
 
 model Option {
-  id         String              @id @default(cuid())
-  questionId String
-  text       String
-  isCorrect  Boolean             @default(false)
-  order      Int                 @default(0)
+  id          String              @id @default(cuid())
+  questionId  String
+  text        String
+  explanation String?
+  isCorrect   Boolean             @default(false)
+  order       Int                 @default(0)
 
-  question   Question            @relation(fields: [questionId], references: [id], onDelete: Cascade)
-  answers    QuizAttemptAnswer[]
+  question    Question            @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers     QuizAttemptAnswer[]
 
   @@map("options")
+}
+
+model Reference {
+  id         String   @id @default(cuid())
+  questionId String
+  link       String
+
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("references")
+}
+
+model QuestionImage {
+  id         String   @id @default(cuid())
+  questionId String
+  url        String
+  caption    String?
+  order      Int      @default(0)
+
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("question_images")
 }
 
 model QuizAttempt {

@@ -1,15 +1,36 @@
-#!/usr/bin/env tsx
+#!/usr/bin/env bun
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { prisma } from '../lib/db';
 
+type RawChoiceItem =
+  | string
+  | {
+      text: string;
+      explanation?: string;
+      isCorrect?: boolean;
+    };
+
+type RawReferenceItem = string | { link: string };
+
+type RawImageItem =
+  | string
+  | {
+      url: string;
+      caption?: string;
+      order?: number;
+    };
+
 interface RawQuizItem {
   header?: string;
+  domain?: string;
   question: string;
-  choices: string[];
+  choices: RawChoiceItem[];
   correctAnswer?: string | string[];
   explanation?: string;
+  references?: RawReferenceItem[];
+  images?: RawImageItem[];
   order?: number;
 }
 
@@ -27,8 +48,8 @@ function printUsage() {
 \x1b[1mQuizRand - CLI JSON Data Importer\x1b[0m
 
 Usage:
-  npm run db:import -- <file-path> [options]
-  npx tsx scripts/import-quiz.ts <file-path> [options]
+  bun run db:import <file-path> [options]
+  bun scripts/import-quiz.ts <file-path> [options]
 
 Arguments:
   <file-path>               Path to JSON file containing quiz questions
@@ -45,9 +66,9 @@ Options:
   -h, --help                Show this help message
 
 Examples:
-  npm run db:import -- ./quiz_data.json
-  npm run db:import -- ../quizrand-scraper/quiz_data.json --title "AWS Solutions Architect" --category "AWS"
-  npm run db:import -- ./questions.json --quiz-id "cmtwm..."
+  bun run db:import ./quiz_data.json
+  bun run db:import ../quizrand-scraper/quiz_data.json --title "AWS Solutions Architect" --category "AWS"
+  bun run db:import ./questions.json --quiz-id "cmtwm..."
 `);
 }
 
@@ -214,6 +235,8 @@ async function importQuizFromFile(
 
   console.log(`[quizrand:import] Importing questions and choices...`);
   let totalOptionsCount = 0;
+  let totalReferencesCount = 0;
+  let totalImagesCount = 0;
 
   await prisma.$transaction(
     async (tx) => {
@@ -231,11 +254,14 @@ async function importQuizFromFile(
         }
 
         const choices = Array.isArray(item.choices) ? item.choices : [];
+        const references = Array.isArray(item.references) ? item.references : [];
+        const images = Array.isArray(item.images) ? item.images : [];
 
         const question = await tx.question.create({
           data: {
             quizId: quizId!,
             header: item.header || null,
+            domain: item.domain || null,
             text: item.question || '',
             explanation: item.explanation || null,
             order,
@@ -244,24 +270,66 @@ async function importQuizFromFile(
 
         for (let cIdx = 0; cIdx < choices.length; cIdx++) {
           const choiceRaw = choices[cIdx];
+          const rawText = typeof choiceRaw === 'string' ? choiceRaw : choiceRaw.text;
+          const optionExplanation =
+            typeof choiceRaw === 'string' ? null : choiceRaw.explanation || null;
           const { letter, text } = parseChoice(
-            choiceRaw,
+            rawText,
             cIdx,
             values.keepPrefix,
             values.keepMostVoted
           );
 
-          const isCorrect = checkIsCorrect(letter, text, item.correctAnswer);
+          const isCorrect =
+            typeof choiceRaw !== 'string' && typeof choiceRaw.isCorrect === 'boolean'
+              ? choiceRaw.isCorrect
+              : checkIsCorrect(letter, text, item.correctAnswer);
 
           await tx.option.create({
             data: {
               questionId: question.id,
               text,
+              explanation: optionExplanation,
               isCorrect,
               order: cIdx + 1,
             },
           });
           totalOptionsCount++;
+        }
+
+        for (const refRaw of references) {
+          const link = (typeof refRaw === 'string' ? refRaw : refRaw.link)?.trim();
+          if (!link) continue;
+
+          await tx.reference.create({
+            data: {
+              questionId: question.id,
+              link,
+            },
+          });
+          totalReferencesCount++;
+        }
+
+        for (let imgIdx = 0; imgIdx < images.length; imgIdx++) {
+          const imgRaw = images[imgIdx];
+          const url = (typeof imgRaw === 'string' ? imgRaw : imgRaw.url)?.trim();
+          if (!url) continue;
+
+          const caption = typeof imgRaw === 'string' ? null : imgRaw.caption || null;
+          const imgOrder =
+            typeof imgRaw !== 'string' && typeof imgRaw.order === 'number'
+              ? imgRaw.order
+              : imgIdx + 1;
+
+          await tx.questionImage.create({
+            data: {
+              questionId: question.id,
+              url,
+              caption,
+              order: imgOrder,
+            },
+          });
+          totalImagesCount++;
         }
       }
     },
@@ -277,6 +345,8 @@ async function importQuizFromFile(
   console.log(`- Category:         ${quizCategory}`);
   console.log(`- Questions Saved:  ${items.length}`);
   console.log(`- Choices Saved:    ${totalOptionsCount}`);
+  console.log(`- References Saved: ${totalReferencesCount}`);
+  console.log(`- Images Saved:     ${totalImagesCount}`);
   console.log(`- Published Status: ${isPublished ? 'Published' : 'Draft'}`);
 }
 

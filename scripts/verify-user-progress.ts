@@ -34,7 +34,7 @@ async function main() {
   });
 
   if (!quiz || quiz.questions.length === 0) {
-    throw new Error('No quiz found to test with. Run `npm run db:seed` or `npm run db:import` first.');
+    throw new Error('No quiz found to test with. Run `bun run db:seed` or `bun run db:import` first.');
   }
 
   console.log(`✓ Target quiz: "${quiz.title}" (${quiz.questions.length} questions)`);
