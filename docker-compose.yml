@@ -1,0 +1,42 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: quizrand-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${DB_NAME:-quizrand_production}
+      MYSQL_USER: ${DB_USER:-sendiko}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-sendiko}
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quizrand-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_PROVIDER: mysql
+      DATABASE_URL: mysql://${DB_USER:-sendiko}:${DB_PASSWORD:-sendiko}@db:3306/${DB_NAME:-quizrand_production}
+      AUTH_SECRET: ${AUTH_SECRET:-quizrand-jwt-secret-key-change-me-in-production}
+      PORT: ${PORT:-3000}
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "${PORT:-3000}:${PORT:-3000}"
+
+volumes:
+  mysql_data:
