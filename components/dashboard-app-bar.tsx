@@ -1,132 +1,168 @@
 'use client';
 
 import { logoutUserAction } from '@/app/actions/auth';
-import { useState } from 'react';
-import AppBar from '@mui/material/AppBar';
-import Avatar from '@mui/material/Avatar';
-import Button from '@mui/material/Button';
-import Divider from '@mui/material/Divider';
+import { useState, useRef, useEffect } from 'react';
+import Link from 'next/link';
 import Drawer from '@mui/material/Drawer';
 import IconButton from '@mui/material/IconButton';
-import InputBase from '@mui/material/InputBase';
-import List from '@mui/material/List';
-import ListItemButton from '@mui/material/ListItemButton';
-import ListItemText from '@mui/material/ListItemText';
-import Paper from '@mui/material/Paper';
-import Toolbar from '@mui/material/Toolbar';
-import Typography from '@mui/material/Typography';
 import MenuIcon from '@mui/icons-material/Menu';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
+import { BrandMark } from '@/components/brand-mark';
 
 interface DashboardAppBarProps {
   displayName: string;
   email: string;
   availableQuizzes: number;
-  title: string;
+  title?: string;
   currentPath: string;
   quizzes: Array<{ id: string; title: string; category: string | null }>;
 }
 
-const drawerWidth = 280;
 const navItems = [
   { label: 'Dashboard', href: '/' },
   { label: 'Quizzes', href: '/quizzes' },
 ];
 
-export function DashboardAppBar({ displayName, email, availableQuizzes, title, currentPath, quizzes }: DashboardAppBarProps) {
+export function DashboardAppBar({
+  displayName,
+  email,
+  availableQuizzes,
+  currentPath,
+  quizzes,
+}: DashboardAppBarProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const filteredQuizzes = quizzes.filter((quiz) =>
-    `${quiz.title} ${quiz.category ?? ''}`.toLowerCase().includes(search.trim().toLowerCase())
-  );
-  const searchOpen = search.trim().length > 0;
+  const [searchFocused, setSearchFocused] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  const query = search.trim().toLowerCase();
+  const filteredQuizzes = query
+    ? quizzes.filter((quiz) =>
+        `${quiz.title} ${quiz.category ?? ''}`.toLowerCase().includes(query)
+      )
+    : [];
+  const searchOpen = searchFocused && query.length > 0;
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        searchContainerRef.current &&
+        !searchContainerRef.current.contains(event.target as Node)
+      ) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   return (
     <>
-      <AppBar
-        component="header"
-        position="static"
-        elevation={1}
-        sx={{
-          borderRadius: 2,
-          backgroundColor: 'var(--md-surface-container-lowest)',
-          color: 'var(--md-on-surface)',
-        }}
-      >
-        <Toolbar sx={{ minHeight: 88, gap: { xs: 1, sm: 2 }, px: { xs: 2, sm: 3 } }}>
-          <IconButton
-            edge="start"
-            color="inherit"
-            aria-label="Open navigation menu"
-            onClick={() => setDrawerOpen(true)}
-          >
-            <MenuIcon />
-          </IconButton>
-          <div className="min-w-0 flex-1">
-            <Typography component="h1" variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }} noWrap>
-              QuizRand
-            </Typography>
-          </div>
-          <div className="relative flex w-full max-w-sm items-center rounded-xl bg-[var(--md-surface-container-high)] px-3">
-            <SearchIcon sx={{ color: 'var(--md-on-surface-variant)' }} />
-            <InputBase
-              placeholder="Search..."
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              inputProps={{ 'aria-label': 'Search' }}
-              sx={{
-                ml: 1,
-                flex: 1,
-                color: 'var(--md-on-surface)',
-                '& input::placeholder': {
-                  color: 'var(--md-on-surface-variant)',
-                  opacity: 1,
-                },
-              }}
-            />
-            {searchOpen ? (
-              <Paper
-                elevation={4}
-                sx={{
-                  position: 'absolute',
-                  top: 'calc(100% + 8px)',
-                  left: 0,
-                  right: 0,
-                  zIndex: 2,
-                  maxHeight: 320,
-                  overflowY: 'auto',
-                  backgroundColor: 'var(--md-surface-container-lowest)',
-                }}
+      <header className="sticky top-0 z-40 w-full border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-6">
+            <div className="md:hidden">
+              <IconButton
+                edge="start"
+                color="inherit"
+                aria-label="Open navigation menu"
+                onClick={() => setDrawerOpen(true)}
+                size="small"
               >
-                <List disablePadding>
-                  {filteredQuizzes.length > 0 ? filteredQuizzes.map((quiz) => (
-                    <ListItemButton
-                      key={quiz.id}
-                      component="a"
-                      href={`/quiz/${quiz.id}`}
-                      onClick={() => setSearch('')}
-                    >
-                      <ListItemText
-                        primary={quiz.title}
-                        secondary={quiz.category || 'General'}
-                      />
-                    </ListItemButton>
-                  )) : (
-                    <ListItemText
-                      primary="No quizzes found"
-                      sx={{ px: 2, py: 1.5 }}
-                    />
-                  )}
-                </List>
-              </Paper>
-            ) : null}
+                <MenuIcon />
+              </IconButton>
+            </div>
+
+            <BrandMark href="/" />
+
+            <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+              {navItems.map((item) => {
+                const active =
+                  currentPath === item.href ||
+                  (item.href !== '/' && currentPath.startsWith(item.href));
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={`rounded-[8px] px-3 py-1.5 text-[0.875rem] font-medium transition-[background-color,color] duration-150 ${
+                      active
+                        ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)] font-semibold'
+                        : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]/60 hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
           </div>
-          <Avatar sx={{ bgcolor: 'primary.main', width: 36, height: 36 }}>
-            {displayName.charAt(0).toUpperCase()}
-          </Avatar>
-        </Toolbar>
-      </AppBar>
+
+          <div className="flex items-center gap-3">
+            <div ref={searchContainerRef} className="relative hidden w-56 sm:block lg:w-72">
+              <div className="flex h-9 items-center gap-2 rounded-[9px] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 transition-[border-color] duration-150 focus-within:border-[var(--accent)]">
+                <SearchIcon sx={{ fontSize: 18, color: 'var(--text-muted)' }} />
+                <input
+                  type="search"
+                  placeholder="Search quizzes..."
+                  value={search}
+                  onFocus={() => setSearchFocused(true)}
+                  onChange={(event) => setSearch(event.target.value)}
+                  aria-label="Search quizzes"
+                  className="w-full bg-transparent text-[0.875rem] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+                />
+              </div>
+
+              {searchOpen ? (
+                <div className="qr-surface absolute left-0 right-0 top-[calc(100%+6px)] z-50 max-h-80 overflow-y-auto shadow-[0_16px_40px_rgb(14_19_31_/_0.12)]">
+                  {filteredQuizzes.length > 0 ? (
+                    <ul className="divide-y divide-[var(--border-subtle)]">
+                      {filteredQuizzes.map((quiz) => (
+                        <li key={quiz.id}>
+                          <Link
+                            href={`/quiz/${quiz.id}`}
+                            onClick={() => {
+                              setSearch('');
+                              setSearchFocused(false);
+                            }}
+                            className="block px-3.5 py-2.5 transition-colors duration-150 hover:bg-[var(--bg-subtle)]"
+                          >
+                            <p className="text-[0.875rem] font-medium text-[var(--text-primary)]">
+                              {quiz.title}
+                            </p>
+                            <p className="text-[0.875rem] text-[var(--text-muted)]">
+                              {quiz.category || 'General'}
+                            </p>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="px-3.5 py-3 text-[0.875rem] text-[var(--text-muted)]">
+                      No matching quizzes
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="hidden items-center gap-3 border-l border-[var(--border-subtle)] pl-3 md:flex">
+              <span className="max-w-[140px] truncate text-[0.875rem] font-medium text-[var(--text-primary)]">
+                {displayName}
+              </span>
+              <form action={logoutUserAction}>
+                <button
+                  type="submit"
+                  className="text-[0.875rem] font-medium text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  Sign out
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </header>
 
       <Drawer
         anchor="left"
@@ -136,51 +172,59 @@ export function DashboardAppBar({ displayName, email, availableQuizzes, title, c
         sx={{
           '& .MuiDrawer-paper': {
             boxSizing: 'border-box',
-            width: drawerWidth,
-            p: 2,
-            backgroundColor: 'var(--md-surface-container-lowest)',
-            color: 'var(--md-on-surface)',
+            width: 280,
+            p: 2.5,
+            backgroundColor: 'var(--bg-surface)',
+            color: 'var(--text-primary)',
           },
         }}
       >
-        <div className="flex items-center justify-between px-1 pb-3">
-          <div className="flex items-center gap-3">
-            <Avatar sx={{ bgcolor: 'primary.main' }}>Q</Avatar>
-            <div>
-              <Typography variant="overline" color="text.secondary">QuizRand</Typography>
-              <Typography component="p" variant="body2" sx={{ fontWeight: 700 }}>Learning hub</Typography>
-            </div>
-          </div>
-          <IconButton aria-label="Close navigation menu" onClick={() => setDrawerOpen(false)}>
-            <CloseIcon />
-          </IconButton>
-        </div>
-        <Divider />
-        <List sx={{ py: 2 }}>
-          {navItems.map((item) => (
-            <ListItemButton
-              key={item.href}
-              component="a"
-              href={item.href}
+        <div className="flex h-full flex-col">
+          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] pb-4">
+            <BrandMark href="/" />
+            <IconButton
+              aria-label="Close navigation menu"
               onClick={() => setDrawerOpen(false)}
-              selected={currentPath === item.href}
-              sx={{ borderRadius: 2, mb: 0.5 }}
+              size="small"
             >
-              <ListItemText primary={item.label} />
-            </ListItemButton>
-          ))}
-        </List>
-        <div className="mt-auto border-t border-zinc-200 px-1 pt-4">
-          <Typography component="p" variant="body2" sx={{ fontWeight: 700 }}>{displayName}</Typography>
-          <Typography variant="caption" color="text.secondary">{email}</Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-            {availableQuizzes} available quizzes
-          </Typography>
-          <form action={logoutUserAction} className="mt-3">
-            <Button type="submit" variant="outlined" fullWidth>
-              Logout
-            </Button>
-          </form>
+              <CloseIcon />
+            </IconButton>
+          </div>
+
+          <nav aria-label="Mobile navigation" className="mt-4 flex flex-col gap-1">
+            {navItems.map((item) => {
+              const active =
+                currentPath === item.href ||
+                (item.href !== '/' && currentPath.startsWith(item.href));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setDrawerOpen(false)}
+                  className={`rounded-[9px] px-3 py-2.5 text-[1rem] font-medium transition-colors duration-150 ${
+                    active
+                      ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)] font-semibold'
+                      : 'text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]/60 hover:text-[var(--text-primary)]'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="mt-auto border-t border-[var(--border-subtle)] pt-4">
+            <p className="text-[0.875rem] font-semibold text-[var(--text-primary)]">{displayName}</p>
+            <p className="truncate text-[0.875rem] text-[var(--text-muted)]">{email}</p>
+            <p className="mt-1 text-[0.875rem] text-[var(--text-muted)] tabular-nums">
+              {availableQuizzes} available quizzes
+            </p>
+            <form action={logoutUserAction} className="mt-4">
+              <button type="submit" className="qr-btn-secondary qr-btn-compact w-full">
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </Drawer>
     </>

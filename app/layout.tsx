@@ -1,19 +1,8 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import { MuiProvider } from "@/components/mui-provider";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3001";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -22,8 +11,9 @@ export const metadata: Metadata = {
     default: "QuizRand",
     template: "%s | QuizRand",
   },
-  description: "QuizRand helps you learn faster with engaging quizzes, progress tracking, and a streamlined study experience.",
-  keywords: ["quiz", "learning", "study", "education", "QuizRand"],
+  description:
+    "QuizRand helps you practice with timed exam simulations, clear answer explanations, and steady progress tracking.",
+  keywords: ["quiz", "learning", "study", "exam prep", "QuizRand"],
   authors: [{ name: "QuizRand" }],
   icons: {
     icon: "/qzr-icon.svg",
@@ -32,7 +22,8 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "QuizRand",
-    description: "QuizRand helps you learn faster with engaging quizzes, progress tracking, and a streamlined study experience.",
+    description:
+      "QuizRand helps you practice with timed exam simulations, clear answer explanations, and steady progress tracking.",
     url: siteUrl,
     siteName: "QuizRand",
     images: [
@@ -40,7 +31,7 @@ export const metadata: Metadata = {
         url: "/qzr-icon.svg",
         width: 512,
         height: 512,
-        alt: "QuizRand QZR icon",
+        alt: "QuizRand icon",
       },
     ],
     locale: "en_US",
@@ -49,17 +40,23 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "QuizRand",
-    description: "QuizRand helps you learn faster with engaging quizzes, progress tracking, and a streamlined study experience.",
+    description:
+      "QuizRand helps you practice with timed exam simulations, clear answer explanations, and steady progress tracking.",
     images: ["/qzr-icon.svg"],
   },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
+    <html lang="en" className="h-full antialiased">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         <MuiProvider>{children}</MuiProvider>
       </body>

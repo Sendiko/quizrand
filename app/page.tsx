@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { DashboardAppBar } from '@/components/dashboard-app-bar';
-import Card from '@mui/material/Card';
+import { LandingHeader } from '@/components/landing-header';
+import { LandingWorkbench } from '@/components/landing-workbench';
+import { BrandMark } from '@/components/brand-mark';
 import { prisma } from '@/lib/db';
 import { getUserDashboard } from '@/lib/progress';
 import { getSession } from '@/lib/session';
@@ -34,104 +36,194 @@ export default async function Home() {
 
   if (!session) {
     return (
-      <main className="min-h-screen overflow-hidden bg-zinc-50 px-4 py-6 text-zinc-900 sm:px-8 sm:py-10">
-        <div className="mx-auto max-w-6xl">
-          <nav className="flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-3">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-lg font-bold text-white">
-                Q
-              </span>
-              <span className="text-xl font-bold tracking-tight">
-                Quiz<span className="text-indigo-600">Rand</span>
-              </span>
-            </Link>
-            <div className="flex items-center gap-2">
-              <Link href="/login" className="md3-button md3-button-outlined">
-                Sign in
-              </Link>
-              <Link href="/register" className="md3-button hidden sm:inline-flex">
-                Get started
-              </Link>
-            </div>
-          </nav>
+      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        {/* Hero surface bleeding seamlessly to y = 0 behind borderless header */}
+        <div
+          className="relative"
+          style={{
+            background:
+              'radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%)',
+          }}
+        >
+          <LandingHeader />
 
-          <section className="grid items-center gap-10 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
-            <div>
-              <p className="mb-5 inline-flex rounded-full bg-indigo-100 px-4 py-2 text-sm font-semibold text-indigo-700">
-                A calmer way to learn
-              </p>
-              <h1 className="max-w-3xl text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">
-                Turn every question into progress.
+          <section className="mx-auto max-w-6xl px-4 pb-20 pt-14 sm:px-6 sm:pt-20 lg:px-8 lg:pb-24 lg:pt-24">
+            <div className="mx-auto max-w-4xl text-center">
+              <h1 className="qr-animate-rise font-display text-[clamp(3rem,7vw,6rem)] font-bold leading-[0.95] tracking-[-0.04em] text-[var(--text-primary)]">
+                Practice until the answer is instinct.
               </h1>
-              <p className="mt-6 max-w-xl text-lg leading-8 text-zinc-600">
-                Practice with focused quizzes, understand your results, and build a learning habit
-                that lasts.
+
+              <p className="qr-animate-rise-delay-1 mx-auto mt-6 max-w-[48ch] text-[1rem] leading-[1.6] text-[var(--text-muted)]">
+                Timed exam simulations, multi-select drills, and clear explanations built for steady
+                mastery.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/register" className="md3-button h-12">
-                  Create your account
+
+              <div className="qr-animate-rise-delay-2 mt-8 flex justify-center">
+                <Link href="/register" className="qr-btn-primary">
+                  Start practicing
                 </Link>
-                <Link href="/login" className="md3-button md3-button-outlined h-12">
-                  I already have an account
-                </Link>
-              </div>
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-zinc-600">
-                <span>✓ Progress tracking</span>
-                <span>✓ Instant review</span>
-                <span>✓ Flexible practice</span>
               </div>
             </div>
 
-            <div className="md3-card relative overflow-hidden bg-indigo-100 p-6 sm:p-8">
-              <div className="absolute -right-16 -top-16 h-40 w-40 rounded-full bg-indigo-200/80" />
-              <div className="relative">
-                <div className="mb-8 flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-indigo-700">Today&apos;s focus</p>
-                    <h2 className="mt-1 text-2xl font-bold text-indigo-950">Keep your streak going</h2>
-                  </div>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-600 text-xl text-white">
-                    ★
-                  </span>
-                </div>
-                <div className="rounded-2xl bg-white/80 p-4">
-                  <div className="flex items-center justify-between text-sm font-semibold">
-                    <span>Weekly progress</span>
-                    <span className="text-indigo-700">72%</span>
-                  </div>
-                  <div className="mt-3 h-3 overflow-hidden rounded-full bg-indigo-100">
-                    <div className="h-full w-[72%] rounded-full bg-indigo-600" />
-                  </div>
-                  <p className="mt-4 text-sm text-zinc-600">Small sessions add up. Take one quiz today.</p>
-                </div>
-                <div className="mt-4 grid grid-cols-2 gap-3">
-                  <div className="rounded-2xl bg-white/70 p-4">
-                    <p className="text-xs text-zinc-600">Quizzes completed</p>
-                    <p className="mt-1 text-2xl font-bold">24</p>
-                  </div>
-                  <div className="rounded-2xl bg-white/70 p-4">
-                    <p className="text-xs text-zinc-600">Current streak</p>
-                    <p className="mt-1 text-2xl font-bold">7 days</p>
-                  </div>
-                </div>
-              </div>
+            <div className="qr-animate-rise-delay-2 mt-14 sm:mt-16">
+              <LandingWorkbench />
             </div>
-          </section>
-
-          <section className="grid gap-4 border-t border-zinc-200 py-10 md:grid-cols-3">
-            {[
-              ['Practice with purpose', 'Choose focused quizzes and spend your time where it matters.'],
-              ['Learn from every result', 'Review correct answers, explanations, and the choices you made.'],
-              ['See your momentum', 'Track attempts and completion so progress stays visible.'],
-            ].map(([title, description]) => (
-              <article key={title} className="rounded-2xl bg-white/60 p-5">
-                <h2 className="font-bold">{title}</h2>
-                <p className="mt-2 text-sm leading-6 text-zinc-600">{description}</p>
-              </article>
-            ))}
           </section>
         </div>
-      </main>
+
+        {/* Full-bleed dark graphite architectural pacing band */}
+        <section className="bg-[var(--bg-inverse)] py-20 text-[var(--text-inverse)] sm:py-24">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1fr_1.15fr] lg:gap-16 lg:px-8">
+            <div className="max-w-[52ch]">
+              <h2 className="font-display text-[1.5rem] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--text-inverse)]">
+                Simulate real exam pacing without losing your place
+              </h2>
+              <p className="mt-4 text-[1rem] leading-[1.65] text-[var(--text-inverse-muted)]">
+                Choose between untimed study sessions, 60 minute drills, or full 90 minute exam
+                blocks. Every answer and remaining second saves automatically so you can pause and
+                resume across devices.
+              </p>
+              <div className="mt-8 grid grid-cols-3 gap-6 border-t border-[var(--border-inverse)] pt-6 tabular-nums">
+                <div>
+                  <p className="font-display text-[1.5rem] font-semibold text-[var(--text-inverse)]">
+                    Untimed
+                  </p>
+                  <p className="mt-1 text-[0.875rem] text-[var(--text-inverse-muted)]">
+                    Deep review
+                  </p>
+                </div>
+                <div>
+                  <p className="font-display text-[1.5rem] font-semibold text-[var(--text-inverse)]">
+                    60 min
+                  </p>
+                  <p className="mt-1 text-[0.875rem] text-[var(--text-inverse-muted)]">
+                    Focused drill
+                  </p>
+                </div>
+                <div>
+                  <p className="font-display text-[1.5rem] font-semibold text-[var(--text-inverse)]">
+                    90 min
+                  </p>
+                  <p className="mt-1 text-[0.875rem] text-[var(--text-inverse-muted)]">
+                    Full simulation
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Bespoke architectural exam pacing schematic */}
+            <div
+              className="rounded-[14px] border border-[var(--border-inverse)] bg-[var(--bg-inverse-subtle)] p-6 sm:p-8"
+              aria-hidden="true"
+            >
+              <div className="flex items-center justify-between border-b border-[var(--border-inverse)] pb-4 text-[0.875rem] tabular-nums">
+                <span className="font-medium text-[var(--text-inverse)]">
+                  Solutions Architect Practice Set
+                </span>
+                <span className="font-semibold text-[#89abff]">42 / 65 answered</span>
+              </div>
+
+              <div className="mt-6 grid grid-cols-10 gap-2 tabular-nums">
+                {Array.from({ length: 30 }, (_, index) => {
+                  const isCurrent = index === 18;
+                  const isAnswered = index < 18 || (index > 19 && index < 24);
+                  return (
+                    <div
+                      key={index}
+                      className={`flex h-9 items-center justify-center rounded-[7px] border text-[0.875rem] font-medium ${
+                        isCurrent
+                          ? 'border-[#4d7cff] bg-[#1446e6] text-white'
+                          : isAnswered
+                            ? 'border-[#1f6b50] bg-[#0f2920] text-[#6ee7b7]'
+                            : 'border-[var(--border-inverse)] bg-transparent text-[var(--text-inverse-muted)]'
+                      }`}
+                    >
+                      {index + 1}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mt-6 flex items-center justify-between border-t border-[var(--border-inverse)] pt-4 text-[0.875rem] text-[var(--text-inverse-muted)] tabular-nums">
+                <span>Progress saved automatically</span>
+                <span className="font-semibold text-[var(--text-inverse)]">38:14 left</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Editorial feature flow on crisp surface */}
+        <section className="bg-[var(--bg-surface)] py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <h2 className="max-w-[30ch] font-display text-[1.5rem] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--text-primary)]">
+              Everything you need for focused study, nothing in the way
+            </h2>
+
+            <div className="mt-10 divide-y divide-[var(--border-subtle)] border-y border-[var(--border-subtle)]">
+              {[
+                {
+                  title: 'Review every decision with clarity',
+                  body: 'Compare your selected answers directly against the correct options and read concise explanations for every question right after finishing.',
+                },
+                {
+                  title: 'Track accuracy across every attempt',
+                  body: 'Your dashboard surfaces completion rate, average score, and highest score per quiz so you know immediately which topics need another pass.',
+                },
+                {
+                  title: 'Handle single and multi-select prompts naturally',
+                  body: 'Selection limits adapt automatically to each question prompt, preventing accidental over-selection during complex technical scenarios.',
+                },
+              ].map((item) => (
+                <div
+                  key={item.title}
+                  className="grid gap-3 py-8 md:grid-cols-[0.85fr_1.15fr] md:gap-12"
+                >
+                  <h3 className="text-[1rem] font-semibold text-[var(--text-primary)]">
+                    {item.title}
+                  </h3>
+                  <p className="max-w-[65ch] text-[1rem] leading-[1.65] text-[var(--text-muted)]">
+                    {item.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Closing cobalt band */}
+        <section className="bg-[var(--accent)] py-16 text-[var(--accent-on)] sm:py-20">
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <div>
+              <h2 className="font-display text-[1.5rem] font-semibold leading-[1.25] tracking-[-0.025em]">
+                Ready for your next practice session?
+              </h2>
+              <p className="mt-2 max-w-[52ch] text-[1rem] opacity-90">
+                Create a free account to unlock the full quiz library and keep your scores saved.
+              </p>
+            </div>
+            <Link
+              href="/register"
+              className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[10px] bg-white px-6 text-[1rem] font-semibold text-[#0e131f] transition-opacity duration-150 hover:opacity-92"
+            >
+              Create your account
+            </Link>
+          </div>
+        </section>
+
+        <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] py-8">
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+            <BrandMark href="/" />
+            <div className="flex items-center gap-6 text-[0.875rem] text-[var(--text-muted)]">
+              <Link href="/login" className="hover:text-[var(--text-primary)]">
+                Sign in
+              </Link>
+              <Link href="/register" className="hover:text-[var(--text-primary)]">
+                Create account
+              </Link>
+            </div>
+          </div>
+        </footer>
+      </div>
     );
   }
 
@@ -145,200 +237,242 @@ export default async function Home() {
   const displayName = session.name || session.username || session.email.split('@')[0];
 
   return (
-    <main className="min-h-screen bg-zinc-100 px-4 py-8 text-zinc-900 sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6">
-        <DashboardAppBar
-          displayName={displayName}
-          email={session.email}
-          availableQuizzes={dashboard.stats.availableQuizzes}
-          title={`Welcome back, ${displayName}`}
-          currentPath="/"
-          quizzes={quizzes}
-        />
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <DashboardAppBar
+        displayName={displayName}
+        email={session.email}
+        availableQuizzes={dashboard.stats.availableQuizzes}
+        title={`Welcome back, ${displayName}`}
+        currentPath="/"
+        quizzes={quizzes}
+      />
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Card sx={{ p: 2.5, borderRadius: 2 }}>
-              <p className="text-sm text-zinc-500">Available quizzes</p>
-              <p className="mt-3 text-3xl font-bold">{dashboard.stats.availableQuizzes}</p>
-            </Card>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        {/* Direct workspace header */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-display text-[2rem] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--text-primary)]">
+              Welcome back, {displayName}
+            </h1>
+            <p className="mt-1.5 text-[1rem] text-[var(--text-muted)]">
+              Track your recent attempts and pick up your next practice session.
+            </p>
+          </div>
+          <Link href="/quizzes" className="qr-btn-primary self-start sm:self-auto">
+            Browse quizzes
+          </Link>
+        </div>
 
-            <Card sx={{ p: 2.5, borderRadius: 2 }}>
-              <p className="text-sm text-zinc-500">Quizzes attempted</p>
-              <p className="mt-3 text-3xl font-bold">{dashboard.stats.quizzesAttempted}</p>
-            </Card>
-
-            <Card sx={{ p: 2.5, borderRadius: 2 }}>
-              <p className="text-sm text-zinc-500">Completed quizzes</p>
-              <p className="mt-3 text-3xl font-bold">{dashboard.stats.quizzesCompleted}</p>
-            </Card>
-
-            <Card sx={{ p: 2.5, borderRadius: 2 }}>
-              <p className="text-sm text-zinc-500">Completion rate</p>
-              <p className="mt-3 text-3xl font-bold">{dashboard.stats.completionRate}%</p>
-            </Card>
+        {/* Unified hairline metric bar */}
+        <section
+          aria-label="Study statistics"
+          className="qr-surface mt-8 grid grid-cols-2 divide-y divide-[var(--border-subtle)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+        >
+          {[
+            { label: 'Available quizzes', value: String(dashboard.stats.availableQuizzes) },
+            { label: 'Quizzes attempted', value: String(dashboard.stats.quizzesAttempted) },
+            { label: 'Completed quizzes', value: String(dashboard.stats.quizzesCompleted) },
+            { label: 'Completion rate', value: `${dashboard.stats.completionRate}%` },
+          ].map((stat) => (
+            <div key={stat.label} className="p-5 sm:p-6">
+              <p className="text-[0.875rem] text-[var(--text-muted)]">{stat.label}</p>
+              <p className="mt-2 font-display text-[1.5rem] font-bold tracking-[-0.02em] text-[var(--text-primary)] tabular-nums">
+                {stat.value}
+              </p>
+            </div>
+          ))}
         </section>
 
-          <section className="mt-8 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-            <div className="md3-card p-6">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                    Last progress
-                  </p>
-                  <h2 className="mt-2 text-xl font-bold">
-                    {latestAttempt ? latestAttempt.quiz.title : 'No quiz activity yet'}
-                  </h2>
-                </div>
-
-                {latestAttempt ? (
-                  <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">
-                    {latestAttempt.status === 'COMPLETED' ? 'Completed' : 'Active'}
-                  </span>
-                ) : null}
+        {/* Two-column workspace */}
+        <section className="mt-8 grid gap-6 lg:grid-cols-[1.25fr_0.75fr]">
+          <div className="qr-surface p-6 sm:p-7">
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] pb-5">
+              <div>
+                <h2 className="font-display text-[1.5rem] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--text-primary)]">
+                  {latestAttempt ? latestAttempt.quiz.title : 'Latest session'}
+                </h2>
+                <p className="mt-1 text-[0.875rem] text-[var(--text-muted)]">
+                  {latestAttempt
+                    ? `${formatStatus(latestAttempt.status)} · Updated ${formatDate(
+                        latestAttempt.completedAt || latestAttempt.startedAt
+                      )}`
+                    : 'Your most recent quiz attempt will appear here.'}
+                </p>
               </div>
-
-              {latestAttempt ? (
-                <div className="mt-6 space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="rounded-2xl bg-zinc-50 p-4">
-                      <p className="text-xs uppercase tracking-[0.15em] text-zinc-500">Status</p>
-                      <p className="mt-2 text-lg font-semibold">{formatStatus(latestAttempt.status)}</p>
-                    </div>
-                    <div className="rounded-2xl bg-zinc-50 p-4">
-                      <p className="text-xs uppercase tracking-[0.15em] text-zinc-500">Score</p>
-                      <p className="mt-2 text-lg font-semibold">
-                        {latestAttempt.correctAnswersCount}/{latestAttempt.totalQuestions}
-                      </p>
-                    </div>
-                    <div className="rounded-2xl bg-zinc-50 p-4">
-                      <p className="text-xs uppercase tracking-[0.15em] text-zinc-500">Progress</p>
-                      <p className="mt-2 text-lg font-semibold">
-                        {latestAttempt.totalQuestions > 0
-                          ? Math.round(
-                              (latestAttempt.correctAnswersCount / latestAttempt.totalQuestions) * 100
-                            )
-                          : 0}
-                        %
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-600">
-                    <p>
-                      Started: <span className="font-medium text-zinc-800">{formatDate(latestAttempt.startedAt)}</span>
-                    </p>
-                    <p className="mt-2">
-                      Updated: <span className="font-medium text-zinc-800">{formatDate(latestAttempt.completedAt || latestAttempt.startedAt)}</span>
-                    </p>
-                  </div>
-
-                  {latestAttempt.status === 'COMPLETED' ? (
-                    <div className="flex justify-end">
-                      <Link
-                        href={`/quiz/${latestAttempt.quizId}/review`}
-                        className="md3-button"
-                      >
-                        Review results
-                      </Link>
-                    </div>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-8 text-center text-zinc-500">
-                  Start a quiz to begin tracking your progress here.
-                </div>
-              )}
             </div>
 
-            <div className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm">
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                Recent activity
-              </p>
+            {latestAttempt ? (
+              <div className="mt-6">
+                <div className="grid grid-cols-3 gap-6 tabular-nums">
+                  <div>
+                    <p className="text-[0.875rem] text-[var(--text-muted)]">Score</p>
+                    <p className="mt-1 font-display text-[1.5rem] font-bold text-[var(--text-primary)]">
+                      {latestAttempt.correctAnswersCount}/{latestAttempt.totalQuestions}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[0.875rem] text-[var(--text-muted)]">Accuracy</p>
+                    <p className="mt-1 font-display text-[1.5rem] font-bold text-[var(--text-primary)]">
+                      {latestAttempt.totalQuestions > 0
+                        ? Math.round(
+                            (latestAttempt.correctAnswersCount / latestAttempt.totalQuestions) * 100
+                          )
+                        : 0}
+                      %
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[0.875rem] text-[var(--text-muted)]">Started</p>
+                    <p className="mt-1 text-[1rem] font-semibold text-[var(--text-primary)]">
+                      {formatDate(latestAttempt.startedAt)}
+                    </p>
+                  </div>
+                </div>
 
-              <div className="mt-5 space-y-3">
-                {dashboard.recentAttempts.length > 0 ? (
-                  dashboard.recentAttempts.map((attempt) => (
-                    <div key={attempt.id} className="rounded-2xl border border-zinc-200 bg-zinc-50 p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div>
-                          <p className="font-semibold text-zinc-800">{attempt.quiz.title}</p>
-                          <p className="mt-1 text-xs text-zinc-500">{formatStatus(attempt.status)}</p>
-                        </div>
-                        <p className="text-sm font-semibold text-indigo-600">
-                          {attempt.correctAnswersCount}/{attempt.totalQuestions}
+                <div className="mt-6 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                  <div
+                    className="h-full rounded-full bg-[var(--accent)]"
+                    style={{
+                      width: `${
+                        latestAttempt.totalQuestions > 0
+                          ? Math.round(
+                              (latestAttempt.correctAnswersCount / latestAttempt.totalQuestions) *
+                                100
+                            )
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+
+                <div className="mt-6 flex justify-end">
+                  {latestAttempt.status === 'COMPLETED' ? (
+                    <Link
+                      href={`/quiz/${latestAttempt.quizId}/review`}
+                      className="qr-btn-primary qr-btn-compact"
+                    >
+                      Review results
+                    </Link>
+                  ) : (
+                    <Link
+                      href={`/quiz/${latestAttempt.quizId}`}
+                      className="qr-btn-primary qr-btn-compact"
+                    >
+                      Resume quiz
+                    </Link>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="mt-6 py-8 text-center">
+                <p className="text-[1rem] text-[var(--text-muted)]">
+                  Start a quiz to begin tracking your progress here.
+                </p>
+                <div className="mt-5">
+                  <Link href="/quizzes" className="qr-btn-secondary qr-btn-compact">
+                    Explore available quizzes
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="qr-surface p-6 sm:p-7">
+            <h2 className="font-display text-[1.5rem] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--text-primary)]">
+              Recent activity
+            </h2>
+
+            <div className="mt-4 divide-y divide-[var(--border-subtle)]">
+              {dashboard.recentAttempts.length > 0 ? (
+                dashboard.recentAttempts.map((attempt) => (
+                  <div key={attempt.id} className="py-4 first:pt-2 last:pb-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-[1rem] font-semibold text-[var(--text-primary)]">
+                          {attempt.quiz.title}
+                        </p>
+                        <p className="mt-0.5 text-[0.875rem] text-[var(--text-muted)]">
+                          {formatStatus(attempt.status)}
                         </p>
                       </div>
-
-                      {attempt.status === 'COMPLETED' ? (
-                        <div className="mt-3">
-                          <Link
-                            href={`/quiz/${attempt.quizId}/review`}
-                            className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
-                          >
-                            Review results →
-                          </Link>
-                        </div>
-                      ) : null}
-                    </div>
-                  ))
-                ) : (
-                  <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-sm text-zinc-500">
-                    No recent quiz attempts yet.
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <section className="md3-card mt-8 p-6">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                  Quiz progress
-                </p>
-                <h2 className="mt-2 text-xl font-bold">Your progress overview</h2>
-              </div>
-              <div className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
-                {dashboard.stats.averagePercentageScore}% avg score
-              </div>
-            </div>
-
-            <div className="mt-6 space-y-3">
-              {dashboard.quizzes.length > 0 ? (
-                dashboard.quizzes.map((progress) => (
-                  <div
-                    key={progress.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <div>
-                      <p className="font-semibold text-zinc-800">{progress.quiz.title}</p>
-                      <p className="text-sm text-zinc-500">
-                        {progress.isCompleted ? 'Completed' : 'In progress'} • {progress.attemptsCount} attempts
+                      <p className="shrink-0 text-[1rem] font-semibold text-[var(--accent-text)] tabular-nums">
+                        {attempt.correctAnswersCount}/{attempt.totalQuestions}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <p className="text-xs uppercase tracking-[0.15em] text-zinc-500">Best score</p>
-                        <p className="text-sm font-semibold text-zinc-800">{progress.highestScore}%</p>
+                    {attempt.status === 'COMPLETED' ? (
+                      <div className="mt-2">
+                        <Link
+                          href={`/quiz/${attempt.quizId}/review`}
+                          className="text-[0.875rem] font-medium text-[var(--accent-text)] hover:underline"
+                        >
+                          Review results
+                        </Link>
                       </div>
-                      <div className="h-2.5 w-28 overflow-hidden rounded-full bg-zinc-200">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-600"
-                          style={{ width: `${Math.min(progress.highestScore, 100)}%` }}
-                        />
-                      </div>
-                    </div>
+                    ) : null}
                   </div>
                 ))
               ) : (
-                <div className="rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center text-zinc-500">
-                  You have not started any quizzes yet.
-                </div>
+                <p className="py-6 text-[0.875rem] text-[var(--text-muted)]">
+                  No recent quiz attempts yet.
+                </p>
               )}
             </div>
-          </section>
-      </div>
-    </main>
+          </div>
+        </section>
+
+        {/* Progress overview list */}
+        <section className="qr-surface mt-8 p-6 sm:p-7">
+          <div className="flex flex-col gap-2 border-b border-[var(--border-subtle)] pb-5 sm:flex-row sm:items-baseline sm:justify-between">
+            <h2 className="font-display text-[1.5rem] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--text-primary)]">
+              Progress overview
+            </h2>
+            <p className="text-[0.875rem] font-semibold text-[var(--accent-text)] tabular-nums">
+              {dashboard.stats.averagePercentageScore}% average score
+            </p>
+          </div>
+
+          <div className="mt-2 divide-y divide-[var(--border-subtle)]">
+            {dashboard.quizzes.length > 0 ? (
+              dashboard.quizzes.map((progress) => (
+                <div
+                  key={progress.id}
+                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-[1rem] font-semibold text-[var(--text-primary)]">
+                      {progress.quiz.title}
+                    </p>
+                    <p className="mt-0.5 text-[0.875rem] text-[var(--text-muted)] tabular-nums">
+                      {progress.isCompleted ? 'Completed' : 'In progress'} ·{' '}
+                      {progress.attemptsCount} {progress.attemptsCount === 1 ? 'attempt' : 'attempts'}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-4 tabular-nums">
+                    <div className="text-left sm:text-right">
+                      <p className="text-[0.875rem] text-[var(--text-muted)]">Best score</p>
+                      <p className="text-[1rem] font-semibold text-[var(--text-primary)]">
+                        {progress.highestScore}%
+                      </p>
+                    </div>
+                    <div className="h-2 w-28 overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                      <div
+                        className="h-full rounded-full bg-[var(--accent)]"
+                        style={{ width: `${Math.min(progress.highestScore, 100)}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="py-8 text-center text-[1rem] text-[var(--text-muted)]">
+                You have not started any quizzes yet.
+              </p>
+            )}
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }

@@ -3,9 +3,7 @@
 import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
@@ -21,22 +19,30 @@ export default function LoginForm() {
 
   if (state?.success && state.user) {
     return (
-      <div id="login-success-card" className="flex flex-col items-center gap-6 py-3 text-center">
-        <Typography component="h2" variant="h5" sx={{ fontWeight: 700 }}>Welcome Back!</Typography>
-        <Typography variant="body2" color="text.secondary">
-          Signed in as <strong>{state.user.name || state.user.username || state.user.email}</strong>.
-          You can now access your quizzes and track your learning progress.
-        </Typography>
-        <Button component={Link} href="/" variant="contained" size="large">
-          Explore Quizzes
-        </Button>
+      <div id="login-success-card" className="flex flex-col items-center gap-5 py-2 text-center">
+        <h2 className="font-display text-[1.5rem] font-semibold text-[var(--text-primary)]">
+          Signed in
+        </h2>
+        <p className="text-[1rem] text-[var(--text-muted)]">
+          Welcome back,{' '}
+          <strong className="font-semibold text-[var(--text-primary)]">
+            {state.user.name || state.user.username || state.user.email}
+          </strong>
+          . Your quizzes and progress are ready.
+        </p>
+        <Link href="/" className="qr-btn-primary w-full">
+          Go to dashboard
+        </Link>
       </div>
     );
   }
 
   return (
     <form action={formAction} id="login-form" className="flex flex-col gap-5">
-      {state && !state.success && state.message ? <Alert severity="error">{state.message}</Alert> : null}
+      {state && !state.success && state.message ? (
+        <Alert severity="error">{state.message}</Alert>
+      ) : null}
+
       <TextField
         id="login-username"
         name="username"
@@ -49,6 +55,7 @@ export default function LoginForm() {
         error={Boolean(state?.errors?.username)}
         helperText={state?.errors?.username?.[0]}
       />
+
       <TextField
         id="login-password"
         name="password"
@@ -78,9 +85,10 @@ export default function LoginForm() {
           },
         }}
       />
-      <Button type="submit" variant="contained" size="large" disabled={isPending}>
+
+      <button type="submit" disabled={isPending} className="qr-btn-primary mt-1 w-full">
         {isPending ? 'Signing in...' : 'Sign in'}
-      </Button>
+      </button>
     </form>
   );
 }

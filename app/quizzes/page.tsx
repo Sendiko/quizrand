@@ -1,11 +1,7 @@
+import Link from 'next/link';
 import { DashboardAppBar } from '@/components/dashboard-app-bar';
-import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import CardActions from '@mui/material/CardActions';
-import CardContent from '@mui/material/CardContent';
-import Chip from '@mui/material/Chip';
-import Paper from '@mui/material/Paper';
-import Typography from '@mui/material/Typography';
+import { BrandMark } from '@/components/brand-mark';
+import { QuizCatalog } from '@/components/quiz-catalog';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/session';
 
@@ -14,20 +10,26 @@ export default async function QuizzesPage() {
 
   if (!session) {
     return (
-      <main className="min-h-screen bg-zinc-50 px-4 py-12 text-zinc-900">
-        <Paper sx={{ maxWidth: 720, mx: 'auto', p: 5, textAlign: 'center', borderRadius: 2 }}>
-          <div className="mb-6 inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-xl font-bold text-white">
-            Q
+      <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-canvas)] px-4 py-12 text-[var(--text-primary)]">
+        <div className="qr-surface w-full max-w-md p-8 text-center">
+          <div className="flex justify-center">
+            <BrandMark href="/" />
           </div>
-          <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>Sign in to view quizzes</Typography>
-          <Typography sx={{ mt: 2 }} color="text.secondary">
-            You need to be logged in to see the available quizzes and continue learning.
-          </Typography>
-          <div className="mt-8 flex justify-center gap-3">
-            <Button href="/login" variant="contained">Sign in</Button>
-            <Button href="/register" variant="outlined">Create account</Button>
+          <h1 className="mt-6 font-display text-[1.5rem] font-semibold leading-[1.25] tracking-[-0.025em]">
+            Sign in to view quizzes
+          </h1>
+          <p className="mt-2 text-[1rem] text-[var(--text-muted)]">
+            Sign in to browse the quiz library, track your scores, and review explanations.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Link href="/login" className="qr-btn-primary">
+              Sign in
+            </Link>
+            <Link href="/register" className="qr-btn-secondary">
+              Create account
+            </Link>
           </div>
-        </Paper>
+        </div>
       </main>
     );
   }
@@ -60,62 +62,49 @@ export default async function QuizzesPage() {
     ).map((attempt) => attempt.quizId)
   );
 
+  const formattedQuizzes = quizzes.map((quiz) => ({
+    id: quiz.id,
+    title: quiz.title,
+    description: quiz.description,
+    category: quiz.category,
+    timeLimitMinutes: quiz.timeLimitMinutes,
+    questionCount: quiz._count.questions,
+    completed: completedQuizIds.has(quiz.id),
+    createdAt: new Intl.DateTimeFormat('en', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    }).format(new Date(quiz.createdAt)),
+  }));
+
   return (
-    <main className="min-h-screen bg-zinc-100 px-4 py-8 text-zinc-900 sm:px-6 lg:px-8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6">
-        <DashboardAppBar
-          displayName={session.name || session.username || session.email.split('@')[0]}
-          email={session.email}
-          availableQuizzes={quizzes.length}
-          title="Browse available quizzes"
-          currentPath="/quizzes"
-          quizzes={quizzes.map(({ id, title, category }) => ({ id, title, category }))}
-        />
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <DashboardAppBar
+        displayName={session.name || session.username || session.email.split('@')[0]}
+        email={session.email}
+        availableQuizzes={quizzes.length}
+        title="Browse available quizzes"
+        currentPath="/quizzes"
+        quizzes={quizzes.map(({ id, title, category }) => ({ id, title, category }))}
+      />
 
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {quizzes.map((quiz) => (
-              <Card key={quiz.id} sx={{ borderRadius: 2, height: '100%', display: 'flex', flexDirection: 'column' }}>
-                <CardContent sx={{ flex: 1, minWidth: 0, p: 2.5 }}>
-                  <div className="mb-4 flex min-w-0 items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">
-                        {quiz.category || 'General'}
-                      </p>
-                      <Typography component="h2" variant="h6" sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>
-                        {quiz.title}
-                      </Typography>
-                    </div>
-                    <Chip label={`${quiz._count.questions} qs`} color="primary" size="small" sx={{ flexShrink: 0 }} />
-                  </div>
-                  <Typography variant="body2" color="text.secondary">
-                    {quiz.description || 'This quiz is ready for you to take and track your progress.'}
-                  </Typography>
-                  <div className="mt-2 flex justify-between gap-3">
-                    <Typography variant="caption" color="text.secondary">
-                      {quiz.timeLimitMinutes ? `${quiz.timeLimitMinutes} min` : 'No time limit'}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      {new Intl.DateTimeFormat('en', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      }).format(new Date(quiz.createdAt))}
-                    </Typography>
-                  </div>
-                </CardContent>
-                <CardActions sx={{ px: 2.5, pb: 2.5, pt: 0 }}>
-                  <Button href={`/quiz/${quiz.id}`} variant="contained">
-                    {completedQuizIds.has(quiz.id) ? 'Retake quiz' : 'Start quiz'}
-                  </Button>
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="font-display text-[2rem] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--text-primary)]">
+              Available quizzes
+            </h1>
+            <p className="mt-1.5 text-[1rem] text-[var(--text-muted)]">
+              Pick a practice set to start a timed or untimed session.
+            </p>
+          </div>
+          <p className="text-[0.875rem] font-medium text-[var(--text-muted)] tabular-nums">
+            {quizzes.length} {quizzes.length === 1 ? 'quiz' : 'quizzes'}
+          </p>
+        </div>
 
-                  {completedQuizIds.has(quiz.id) ? (
-                    <Button href={`/quiz/${quiz.id}/review`} variant="outlined">Review</Button>
-                  ) : null}
-                </CardActions>
-              </Card>
-            ))}
-        </section>
-      </div>
-    </main>
+        <QuizCatalog quizzes={formattedQuizzes} />
+      </main>
+    </div>
   );
 }

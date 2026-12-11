@@ -6,95 +6,88 @@ import type { ReactNode } from 'react';
 const theme = createTheme({
   palette: {
     background: {
-      default: '#fdf7ff',
+      default: '#f4f5f7',
       paper: '#ffffff',
     },
     text: {
-      primary: '#1c1b20',
-      secondary: '#48454e',
+      primary: '#0e131f',
+      secondary: '#4a5568',
     },
     primary: {
-      main: '#63568F',
-      light: '#E8DEFF',
-      dark: '#4B3E76',
-      contrastText: '#FFFFFF',
+      main: '#1446e6',
+      light: '#e8eeff',
+      dark: '#0f38bd',
+      contrastText: '#ffffff',
     },
     secondary: {
-      main: '#615B71',
+      main: '#4a5568',
     },
   },
   typography: {
-    fontFamily: 'var(--font-geist-sans), sans-serif',
+    fontFamily: 'var(--font-inter), system-ui, -apple-system, sans-serif',
+    button: {
+      textTransform: 'none',
+      fontWeight: 600,
+    },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: 10,
   },
   components: {
     MuiPaper: {
       styleOverrides: {
         root: {
-          backgroundColor: 'var(--md-surface-container-lowest)',
-          color: 'var(--md-on-surface)',
-        },
-      },
-    },
-    MuiCard: {
-      styleOverrides: {
-        root: {
-          backgroundColor: 'var(--md-surface-container-lowest)',
-          color: 'var(--md-on-surface)',
+          backgroundColor: 'var(--bg-surface)',
+          color: 'var(--text-primary)',
+          backgroundImage: 'none',
         },
       },
     },
     MuiButton: {
       styleOverrides: {
         root: {
+          boxShadow: 'none',
+          '&:hover': {
+            boxShadow: 'none',
+          },
           '&.MuiButton-containedPrimary': {
-            backgroundColor: 'var(--md-primary)',
-            color: 'var(--md-on-primary)',
+            backgroundColor: 'var(--accent)',
+            color: 'var(--accent-on)',
             '&:hover': {
-              backgroundColor: 'var(--md-primary)',
-              filter: 'brightness(1.08)',
+              backgroundColor: 'var(--accent-hover)',
             },
           },
           '&.MuiButton-outlinedPrimary': {
-            borderColor: 'var(--md-outline)',
-            color: 'var(--md-primary)',
+            borderColor: 'var(--border-strong)',
+            color: 'var(--text-primary)',
             '&:hover': {
-              borderColor: 'var(--md-primary)',
-              backgroundColor: 'var(--md-primary-container)',
+              borderColor: 'var(--text-muted)',
+              backgroundColor: 'var(--bg-subtle)',
             },
           },
-        },
-      },
-    },
-    MuiChip: {
-      styleOverrides: {
-        colorPrimary: {
-          backgroundColor: 'var(--md-primary)',
-          color: 'var(--md-on-primary)',
         },
       },
     },
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          backgroundColor: 'var(--md-surface-container-lowest)',
+          backgroundColor: 'var(--bg-surface)',
+          borderRadius: 10,
           '& input': {
-            color: 'var(--md-on-surface)',
+            color: 'var(--text-primary)',
           },
           '& input::placeholder': {
-            color: 'var(--md-on-surface-variant)',
-            opacity: 0.9,
+            color: 'var(--text-muted)',
+            opacity: 0.85,
           },
           '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'var(--md-outline)',
+            borderColor: 'var(--border-strong)',
           },
           '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'var(--md-on-surface-variant)',
+            borderColor: 'var(--text-muted)',
           },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: 'var(--md-primary)',
+            borderColor: 'var(--accent)',
             borderWidth: 2,
           },
         },
@@ -103,9 +96,9 @@ const theme = createTheme({
     MuiInputLabel: {
       styleOverrides: {
         root: {
-          color: 'var(--md-on-surface-variant)',
+          color: 'var(--text-muted)',
           '&.Mui-focused': {
-            color: 'var(--md-primary)',
+            color: 'var(--accent)',
           },
         },
       },
@@ -114,11 +107,24 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           flexShrink: 0,
-          color: 'var(--md-outline)',
+          color: 'var(--border-strong)',
           padding: 8,
           '&.Mui-checked': {
-            color: 'var(--md-primary)',
+            color: 'var(--accent)',
           },
+        },
+      },
+    },
+    MuiLinearProgress: {
+      styleOverrides: {
+        root: {
+          backgroundColor: 'var(--bg-subtle)',
+          borderRadius: 999,
+          height: 6,
+        },
+        bar: {
+          backgroundColor: 'var(--accent)',
+          borderRadius: 999,
         },
       },
     },

@@ -63,6 +63,7 @@ Options:
   --keep-prefix             Preserve option letter prefixes (e.g. "A. ") in option text
   --keep-most-voted         Do not strip "Most Voted" badges from choice strings
   --draft                   Save quiz as draft (isPublished = false)
+  --skip-existing           Skip importing if a quiz with the same title already exists
   -h, --help                Show this help message
 
 Examples:
@@ -136,17 +137,48 @@ function formatTitleFromFilename(filePath: string): string {
     .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
+function formatCategoryFromDir(dirName: string): string {
+  const cleaned = dirName.trim();
+  if (!cleaned) return 'General';
+  if (/^[a-z0-9-]+$/i.test(cleaned) && cleaned.length <= 8) {
+    return cleaned.toUpperCase();
+  }
+  return cleaned
+    .replace(/[-_]+/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function collectJsonFiles(rootDir: string): string[] {
+  const results: string[] = [];
+  const entries = fs
+    .readdirSync(rootDir, { withFileTypes: true })
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+  for (const entry of entries) {
+    const fullPath = path.join(rootDir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...collectJsonFiles(fullPath));
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.json')) {
+      results.push(fullPath);
+    }
+  }
+
+  return results;
+}
+
 async function importQuizFromFile(
   resolvedPath: string,
   values: {
     title?: string;
     category?: string;
+    fallbackCategory?: string;
     description?: string;
     timeLimit?: string;
     quizId?: string;
     keepPrefix: boolean;
     keepMostVoted: boolean;
     draft: boolean;
+    skipExisting: boolean;
   }
 ) {
   console.log(`\x1b[36m[quizrand:import] Reading JSON file: ${resolvedPath}\x1b[0m`);
@@ -198,7 +230,7 @@ async function importQuizFromFile(
   console.log(`\x1b[32m[quizrand:import] Found ${items.length} questions to import.\x1b[0m`);
 
   const quizTitle = values.title || fileTitle || formatTitleFromFilename(resolvedPath);
-  const quizCategory = values.category || fileCategory || 'General';
+  const quizCategory = values.category || fileCategory || values.fallbackCategory || 'General';
   const quizDescription =
     values.description ||
     fileDescription ||
@@ -220,6 +252,19 @@ async function importQuizFromFile(
     }
     console.log(`[quizrand:import] Appending to existing Quiz: "${existingQuiz.title}" (ID: ${existingQuiz.id})`);
   } else {
+    if (values.skipExisting) {
+      const existingByTitle = await prisma.quiz.findFirst({
+        where: { title: quizTitle },
+        select: { id: true, title: true },
+      });
+      if (existingByTitle) {
+        console.log(
+          `\x1b[33m[quizrand:import] Skipping "${existingByTitle.title}" (already exists, ID: ${existingByTitle.id})\x1b[0m`
+        );
+        return;
+      }
+    }
+
     const newQuiz = await prisma.quiz.create({
       data: {
         title: quizTitle,
@@ -362,10 +407,16 @@ async function main() {
       keepPrefix: { type: 'boolean', default: false },
       keepMostVoted: { type: 'boolean', default: false },
       draft: { type: 'boolean', default: false },
+      'skip-existing': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
     },
     allowPositionals: true,
   });
+
+  const normalizedValues = {
+    ...values,
+    skipExisting: values['skip-existing'],
+  };
 
   if (values.help) {
     printUsage();
@@ -388,10 +439,7 @@ async function main() {
   const pathStats = fs.statSync(resolvedPath);
 
   if (pathStats.isDirectory()) {
-    const jsonFiles = fs
-      .readdirSync(resolvedPath)
-      .filter((fileName) => fileName.toLowerCase().endsWith('.json'))
-      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const jsonFiles = collectJsonFiles(resolvedPath);
 
     if (jsonFiles.length === 0) {
       console.error(`\x1b[31m[quizrand:import] Error: No JSON files found in directory ${resolvedPath}\x1b[0m`);
@@ -400,10 +448,16 @@ async function main() {
 
     console.log(`\x1b[36m[quizrand:import] Importing ${jsonFiles.length} JSON files from directory: ${resolvedPath}\x1b[0m`);
 
-    for (const fileName of jsonFiles) {
-      const filePath = path.join(resolvedPath, fileName);
+    for (const filePath of jsonFiles) {
+      const parentDir = path.dirname(filePath);
+      const fallbackCategory =
+        parentDir !== resolvedPath
+          ? formatCategoryFromDir(path.basename(parentDir))
+          : undefined;
+
       await importQuizFromFile(filePath, {
-        ...values,
+        ...normalizedValues,
+        fallbackCategory,
         title: undefined,
         quizId: undefined,
       });
@@ -412,7 +466,7 @@ async function main() {
     return;
   }
 
-  await importQuizFromFile(resolvedPath, values);
+  await importQuizFromFile(resolvedPath, normalizedValues);
 }
 
 main()

@@ -1,10 +1,7 @@
+import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { getSession } from '@/lib/session';
-import Button from '@mui/material/Button';
-import Card from '@mui/material/Card';
-import Chip from '@mui/material/Chip';
-import Typography from '@mui/material/Typography';
 
 export default async function QuizReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -53,114 +50,173 @@ export default async function QuizReviewPage({ params }: { params: Promise<{ id:
   }
 
   const totalQuestions = attempt.totalQuestions || quiz.questions.length;
-  const percentageScore = totalQuestions > 0 ? Math.round((attempt.correctAnswersCount / totalQuestions) * 100) : 0;
+  const percentageScore =
+    totalQuestions > 0 ? Math.round((attempt.correctAnswersCount / totalQuestions) * 100) : 0;
 
   return (
-    <main className="review-page min-h-screen px-4 py-8 sm:px-6 lg:px-8">
-      <div className="md3-card mx-auto max-w-5xl p-6">
-        <div className="review-divider mb-8 flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-indigo-600">Review</p>
-            <Typography component="h1" variant="h4" sx={{ mt: 1, fontWeight: 700 }}>{quiz.title}</Typography>
-            {quiz.description ? (
-              <p className="review-muted mt-2 max-w-2xl text-sm">{quiz.description}</p>
-            ) : null}
-          </div>
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link
+            href="/quizzes"
+            className="text-[0.875rem] font-medium text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)]"
+          >
+            ← Back to quizzes
+          </Link>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Chip color="primary" label={`${attempt.correctAnswersCount}/${totalQuestions} correct`} />
-            <Chip color="success" label={`${percentageScore}% score`} />
-            <Button
-              href="/quizzes"
-              variant="outlined"
-            >
-              Back to quizzes
-            </Button>
+          <div className="flex items-center gap-4 text-[0.875rem] tabular-nums">
+            <span className="font-semibold text-[var(--text-primary)]">
+              {attempt.correctAnswersCount}/{totalQuestions} correct
+            </span>
+            <span className="font-semibold text-[var(--accent-text)]">{percentageScore}%</span>
           </div>
         </div>
+      </header>
 
-        <div className="space-y-5">
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+        {/* Review summary sheet */}
+        <section className="qr-surface p-6 sm:p-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <div className="max-w-[60ch]">
+              <h1 className="font-display text-[2rem] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--text-primary)]">
+                {quiz.title}
+              </h1>
+              {quiz.description ? (
+                <p className="mt-2 text-[1rem] text-[var(--text-muted)]">{quiz.description}</p>
+              ) : null}
+            </div>
+
+            <div className="flex items-baseline gap-6 tabular-nums">
+              <div>
+                <p className="text-[0.875rem] text-[var(--text-muted)]">Score</p>
+                <p className="font-display text-[2rem] font-bold leading-none text-[var(--text-primary)]">
+                  {percentageScore}%
+                </p>
+              </div>
+              <div>
+                <p className="text-[0.875rem] text-[var(--text-muted)]">Correct</p>
+                <p className="font-display text-[2rem] font-bold leading-none text-[var(--status-correct)]">
+                  {attempt.correctAnswersCount}/{totalQuestions}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+            <div
+              className="h-full rounded-full bg-[var(--accent)]"
+              style={{ width: `${percentageScore}%` }}
+            />
+          </div>
+
+          <div className="mt-6 flex justify-end">
+            <Link href={`/quiz/${quiz.id}`} className="qr-btn-primary qr-btn-compact">
+              Retake quiz
+            </Link>
+          </div>
+        </section>
+
+        {/* Detailed answer sheet */}
+        <section className="mt-8 space-y-6">
           {quiz.questions.map((question, index) => {
             const answers = attempt.answers.filter((item) => item.questionId === question.id);
             const selectedOptionIds = new Set(
               answers.flatMap((answer) => (answer.selectedOptionId ? [answer.selectedOptionId] : []))
             );
-            const selectedOptions = question.options.filter((option) => selectedOptionIds.has(option.id));
+            const selectedOptions = question.options.filter((option) =>
+              selectedOptionIds.has(option.id)
+            );
             const correctOptions = question.options.filter((option) => option.isCorrect);
             const isCorrect = answers.length > 0 && answers.every((answer) => answer.isCorrect);
 
             return (
-              <Card
-                key={question.id}
-                sx={{ borderRadius: 2, p: 2.5 }}
-              >
-                <div className="mb-4 flex items-center justify-between gap-4">
-                  <p className="review-muted text-xs font-semibold uppercase tracking-[0.2em]">
+              <article key={question.id} className="qr-surface p-6 sm:p-7">
+                <div className="flex items-baseline justify-between gap-4 border-b border-[var(--border-subtle)] pb-4 text-[0.875rem]">
+                  <span className="font-semibold text-[var(--text-muted)] tabular-nums">
                     Question {index + 1}
-                  </p>
+                    {question.header ? ` · ${question.header}` : ''}
+                  </span>
                   <span
-                    className={`review-status rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] ${isCorrect ? 'review-status-correct' : 'review-status-incorrect'}`}
+                    className="font-semibold"
+                    style={{
+                      color: isCorrect ? 'var(--status-correct)' : 'var(--status-error)',
+                    }}
                   >
                     {isCorrect ? 'Correct' : 'Incorrect'}
                   </span>
                 </div>
 
-                <Typography component="h2" variant="h6" sx={{ fontWeight: 700 }}>{question.text}</Typography>
+                <h2 className="mt-5 max-w-[65ch] font-display text-[1.5rem] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--text-primary)]">
+                  {question.text}
+                </h2>
 
-                {question.header ? (
-                  <div className="review-header mt-3 inline-flex rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em]">
-                    {question.header}
-                  </div>
-                ) : null}
-
-                <div className="mt-5 space-y-3">
+                <div className="mt-5 space-y-2.5">
                   {question.options.map((option) => {
                     const isSelected = selectedOptionIds.has(option.id);
                     const isCorrectOption = option.isCorrect;
 
-                    const optionStyles = isCorrectOption
-                      ? 'review-option-correct'
-                      : isSelected && !isCorrectOption
-                        ? 'review-option-incorrect'
-                        : 'review-option-default';
+                    let styleClass =
+                      'border-[var(--border-subtle)] bg-[var(--bg-canvas)]/60';
+                    if (isCorrectOption) {
+                      styleClass =
+                        'border-[var(--status-correct-border)] bg-[var(--status-correct-bg)]';
+                    } else if (isSelected && !isCorrectOption) {
+                      styleClass =
+                        'border-[var(--status-error-border)] bg-[var(--status-error-bg)]';
+                    }
 
                     return (
                       <div
                         key={option.id}
-                        className={`flex w-full items-center justify-between rounded-2xl border p-4 text-left ${optionStyles}`}
+                        className={`flex flex-col gap-1 rounded-[10px] border px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 ${styleClass}`}
                       >
-                        <span className="review-option-text text-base font-medium">{option.text}</span>
-                        <span className="review-muted text-xs font-semibold uppercase tracking-[0.16em]">
-                              {isCorrectOption ? 'Correct answer' : isSelected ? 'Your choice' : ''}
+                        <span className="text-[1rem] leading-[1.55] text-[var(--text-primary)]">
+                          {option.text}
                         </span>
+                        {isCorrectOption || isSelected ? (
+                          <span
+                            className="shrink-0 text-[0.875rem] font-semibold"
+                            style={{
+                              color: isCorrectOption
+                                ? 'var(--status-correct)'
+                                : 'var(--status-error)',
+                            }}
+                          >
+                            {isCorrectOption ? 'Correct answer' : 'Your choice'}
+                          </span>
+                        ) : null}
                       </div>
                     );
                   })}
                 </div>
 
-                <div className="review-summary mt-5 rounded-2xl border p-4">
-                  <p className="review-summary-text text-sm">
-                    <span className="review-summary-heading font-semibold">Your answer:</span>{' '}
+                <div className="mt-5 border-t border-[var(--border-subtle)] pt-4 text-[0.875rem] leading-[1.6] text-[var(--text-muted)]">
+                  <p className="max-w-[65ch]">
+                    <strong className="font-semibold text-[var(--text-primary)]">
+                      Your answer:{' '}
+                    </strong>
                     {selectedOptions.length > 0
                       ? selectedOptions.map((option) => option.text).join(', ')
                       : 'No answer selected'}
                   </p>
-                  <p className="review-summary-text mt-2 text-sm">
-                    <span className="review-summary-heading font-semibold">Correct answer:</span>{' '}
+                  <p className="mt-1.5 max-w-[65ch]">
+                    <strong className="font-semibold text-[var(--text-primary)]">
+                      Correct answer:{' '}
+                    </strong>
                     {correctOptions.map((option) => option.text).join(', ')}
                   </p>
                   {question.explanation ? (
-                    <p className="review-muted mt-3 text-sm">
-                      <span className="review-summary-heading font-semibold">Explanation:</span>{' '}
+                    <p className="mt-3 max-w-[65ch] text-[1rem] leading-[1.6] text-[var(--text-primary)]">
+                      <strong className="font-semibold">Explanation: </strong>
                       {question.explanation}
                     </p>
                   ) : null}
                 </div>
-              </Card>
+              </article>
             );
           })}
-        </div>
-      </div>
-    </main>
+        </section>
+      </main>
+    </div>
   );
 }

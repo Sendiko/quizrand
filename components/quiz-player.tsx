@@ -91,7 +91,8 @@ function getPersistedState(quizId: string): PersistedState | null {
     if (
       typeof parsed.selectedTimer === 'number' &&
       typeof parsed.timeLeft === 'number' &&
-      parsed.answers && typeof parsed.answers === 'object'
+      parsed.answers &&
+      typeof parsed.answers === 'object'
     ) {
       return {
         selectedTimer: parsed.selectedTimer,
@@ -106,7 +107,8 @@ function getPersistedState(quizId: string): PersistedState | null {
                 : [],
           ])
         ),
-        currentQuestionIndex: typeof parsed.currentQuestionIndex === 'number' ? parsed.currentQuestionIndex : 0,
+        currentQuestionIndex:
+          typeof parsed.currentQuestionIndex === 'number' ? parsed.currentQuestionIndex : 0,
         savedAt: parsed.savedAt ?? Date.now(),
       };
     }
@@ -143,6 +145,7 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
   const router = useRouter();
   const [showSetup, setShowSetup] = useState<boolean>(() => !activeAttempt);
   const [isStartingQuiz, setIsStartingQuiz] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedOptions, setSelectedOptions] = useState<QuizAnswerState>(() => {
     const persisted = getPersistedState(quiz.id);
     if (persisted) {
@@ -256,7 +259,7 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
     };
   }, [currentQuestionIndex, quiz.id, selectedOptions, selectedTimer, timeLeft]);
 
-  const answeredCount = Object.keys(selectedOptions).length;
+  const answeredCount = Object.values(selectedOptions).filter((arr) => arr.length > 0).length;
   const progressPercent = Math.round((answeredCount / quiz.questions.length) * 100);
   const currentQuestion = quiz.questions[currentQuestionIndex] ?? quiz.questions[0];
   const currentSelection = selectedOptions[currentQuestion.id] ?? [];
@@ -264,18 +267,18 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
 
   const handleSelect = (questionId: string, optionId: string) => {
     setSelectedOptions((previous) => {
-      const currentSelection = previous[questionId] ?? [];
-      const selectionLimit = getQuestionSelectionLimit(
+      const current = previous[questionId] ?? [];
+      const limit = getQuestionSelectionLimit(
         quiz.questions.find((question) => question.id === questionId)?.text ?? ''
       );
 
-      if (!currentSelection.includes(optionId) && selectionLimit !== null && currentSelection.length >= selectionLimit) {
+      if (!current.includes(optionId) && limit !== null && current.length >= limit) {
         return previous;
       }
 
-      const nextSelection = currentSelection.includes(optionId)
-        ? currentSelection.filter((selectedId) => selectedId !== optionId)
-        : [...currentSelection, optionId];
+      const nextSelection = current.includes(optionId)
+        ? current.filter((selectedId) => selectedId !== optionId)
+        : [...current, optionId];
 
       return {
         ...previous,
@@ -352,69 +355,98 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
   };
 
   const submitQuiz = async () => {
-    const response = await fetch('/api/quiz/submit', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        quizId: quiz.id,
-        answerMap: selectedOptions,
-        timeLeft,
-        timerMinutes: selectedTimer,
-        currentIndex: currentQuestionIndex,
-      }),
-    });
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/quiz/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          quizId: quiz.id,
+          answerMap: selectedOptions,
+          timeLeft,
+          timerMinutes: selectedTimer,
+          currentIndex: currentQuestionIndex,
+        }),
+      });
 
-    if (!response.ok) {
-      throw new Error('Could not submit quiz');
+      if (!response.ok) {
+        throw new Error('Could not submit quiz');
+      }
+
+      localStorage.removeItem(`${STORAGE_PREFIX}:${quiz.id}`);
+      router.push(`/quiz/${quiz.id}/review`);
+    } catch (error) {
+      console.error(error);
+      setIsSubmitting(false);
     }
-
-    localStorage.removeItem(`${STORAGE_PREFIX}:${quiz.id}`);
-    router.push(`/quiz/${quiz.id}/review`);
   };
 
   return (
-    <main className="min-h-screen bg-zinc-100 px-4 py-8 text-zinc-900 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {showSetup ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 px-4">
-          <div className="md3-card w-full max-w-md p-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-indigo-600">
-              Quiz setup
-            </p>
-            <h2 className="mt-3 text-2xl font-bold text-zinc-900">Choose your timer</h2>
-            <p className="mt-2 text-sm text-zinc-600">
-              Pick how long you want the quiz to run. You can change this anytime before you start.
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0e131f]/55 px-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="quiz-setup-heading"
+        >
+          <div className="qr-surface w-full max-w-md p-6 shadow-[0_24px_64px_rgb(14_19_31_/_0.22)] sm:p-7">
+            <h2
+              id="quiz-setup-heading"
+              className="font-display text-[1.5rem] font-semibold leading-[1.25] tracking-[-0.025em] text-[var(--text-primary)]"
+            >
+              Choose your timer
+            </h2>
+            <p className="mt-2 text-[1rem] text-[var(--text-muted)]">
+              Pick a pace for <span className="font-medium text-[var(--text-primary)]">{quiz.title}</span>.
+              You can adjust this anytime during the session.
             </p>
 
-            <div className="mt-6 space-y-3">
-              {DEFAULT_TIME_OPTIONS.map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => handleTimerOptionChange(option)}
-                  className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${
-                    selectedTimer === option
-                      ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
-                      : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-zinc-300 hover:bg-zinc-100'
-                  }`}
-                >
-                  <span className="font-medium">
-                    {option === 0 ? 'No time' : `${option} minutes`}
-                  </span>
-                  <span className="text-xs uppercase tracking-[0.2em]">
-                    {selectedTimer === option ? 'Selected' : 'Select'}
-                  </span>
-                </button>
-              ))}
+            <div className="mt-6 space-y-2.5" role="radiogroup" aria-label="Timer options">
+              {DEFAULT_TIME_OPTIONS.map((option) => {
+                const active = selectedTimer === option;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => handleTimerOptionChange(option)}
+                    className={`flex w-full items-center justify-between rounded-[11px] border px-4 py-3.5 text-left transition-[background-color,border-color] duration-150 cursor-pointer ${
+                      active
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/50'
+                    }`}
+                  >
+                    <span className="text-[1rem] font-medium">
+                      {option === 0 ? 'Untimed practice' : `${option} minutes`}
+                    </span>
+                    <span
+                      className={`h-4 w-4 rounded-full border-2 transition-colors duration-150 ${
+                        active
+                          ? 'border-[var(--accent)] bg-[var(--accent)]'
+                          : 'border-[var(--border-strong)] bg-transparent'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="mt-6 flex items-center justify-end gap-3">
+            <div className="mt-6 flex items-center justify-between gap-3">
+              <Link
+                href="/quizzes"
+                className="text-[0.875rem] font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+              >
+                Back to quizzes
+              </Link>
               <button
                 type="button"
                 onClick={startQuiz}
                 disabled={isStartingQuiz}
-                className="md3-button"
+                className="qr-btn-primary qr-btn-compact"
               >
                 {isStartingQuiz ? 'Starting...' : 'Start quiz'}
               </button>
@@ -423,87 +455,91 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
         </div>
       ) : null}
 
-      <div className="md3-card mx-auto max-w-5xl p-6">
-        <div className="mb-6 flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-indigo-600">Quiz</p>
-            <h1 className="mt-2 text-3xl font-bold">{quiz.title}</h1>
-            {quiz.description ? (
-              <p className="mt-2 max-w-2xl text-sm text-zinc-600">{quiz.description}</p>
-            ) : null}
-          </div>
-
-          <div className="flex items-center gap-3">
-            <div className="rounded-2xl bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700">
-              {selectedTimer === 0 ? 'No timer' : `${selectedTimer} min`}
-            </div>
-            {selectedTimer > 0 ? (
-              <div className="rounded-2xl bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-700">
-                {formatClock(timeLeft)}
-              </div>
-            ) : null}
-          </div>
-        </div>
-
-        <div className="mb-6 flex flex-col gap-4 rounded-2xl bg-zinc-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <span className="text-sm font-medium text-zinc-600">Time selection</span>
-            <select
-              value={selectedTimer}
-              onChange={(event) => handleTimerOptionChange(Number(event.target.value))}
-              className="md3-field px-3 py-2 text-sm"
+      {/* Focused sticky exam top bar */}
+      <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-4">
+            <Link
+              href="/quizzes"
+              className="shrink-0 text-[0.875rem] font-medium text-[var(--text-muted)] transition-colors duration-150 hover:text-[var(--text-primary)]"
             >
-              {DEFAULT_TIME_OPTIONS.map((option) => (
-                <option key={option} value={option}>
-                  {option === 0 ? 'No time' : `${option} minutes`}
-                </option>
-              ))}
-            </select>
+              ← Quizzes
+            </Link>
+            <span className="h-4 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
+            <h1 className="truncate font-display text-[1rem] font-semibold text-[var(--text-primary)]">
+              {quiz.title}
+            </h1>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="text-sm text-zinc-500">{answeredCount}/{quiz.questions.length} answered</div>
-            {lastSavedAt ? (
-              <span className="text-xs text-zinc-500">Saved at {lastSavedAt}</span>
+          <div className="flex items-center gap-4 text-[0.875rem] tabular-nums">
+            <label className="hidden items-center gap-2 text-[var(--text-muted)] sm:flex">
+              <span>Timer</span>
+              <select
+                value={selectedTimer}
+                onChange={(event) => handleTimerOptionChange(Number(event.target.value))}
+                className="qr-select"
+              >
+                {DEFAULT_TIME_OPTIONS.map((option) => (
+                  <option key={option} value={option}>
+                    {option === 0 ? 'Untimed' : `${option} min`}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {selectedTimer > 0 ? (
+              <span
+                className="rounded-[8px] px-3 py-1.5 font-semibold"
+                style={{
+                  backgroundColor:
+                    timeLeft < 300 ? 'var(--status-warn-bg)' : 'var(--accent-soft)',
+                  color: timeLeft < 300 ? 'var(--status-warn)' : 'var(--accent-text)',
+                }}
+              >
+                {formatClock(timeLeft)}
+              </span>
             ) : null}
+
+            <span className="font-medium text-[var(--text-muted)]">
+              {answeredCount}/{quiz.questions.length} answered
+            </span>
           </div>
         </div>
 
-        <div className="mb-6">
-          <div className="mb-2 flex items-center justify-between text-sm text-zinc-600">
-            <span>Progress</span>
-            <span>{progressPercent}%</span>
-          </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-zinc-200">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-blue-600 to-indigo-600"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+        {/* Thin progress track */}
+        <div className="h-[3px] w-full bg-[var(--bg-subtle)]">
+          <div
+            className="h-full bg-[var(--accent)] transition-[width] duration-300 ease-out"
+            style={{ width: `${progressPercent}%` }}
+          />
         </div>
+      </header>
 
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(260px,0.9fr)]">
-          <div className="md3-card bg-zinc-50 p-5">
-            <div className="mb-4 flex items-center justify-between gap-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                Question {currentQuestionIndex + 1}
-              </p>
-              {currentQuestion.header ? (
-                <span className="rounded-full bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-zinc-600">
-                  {currentQuestion.header}
-                </span>
-              ) : null}
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.85fr)_minmax(240px,0.85fr)]">
+          {/* Primary Question Sheet */}
+          <section className="qr-surface p-6 sm:p-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--border-subtle)] pb-4 text-[0.875rem] text-[var(--text-muted)] tabular-nums">
+              <span className="font-semibold text-[var(--text-primary)]">
+                Question {currentQuestionIndex + 1} of {quiz.questions.length}
+              </span>
+              {currentQuestion.header ? <span>{currentQuestion.header}</span> : null}
             </div>
 
-            <h2 className="text-xl font-bold leading-tight text-zinc-900">{currentQuestion.text}</h2>
+            <h2 className="mt-6 max-w-[65ch] font-display text-[1.5rem] font-semibold leading-[1.32] tracking-[-0.02em] text-[var(--text-primary)]">
+              {currentQuestion.text}
+            </h2>
+
             {selectionLimit !== null ? (
-              <p className="mt-3 text-sm font-medium text-indigo-700">
-                Select {selectionLimit} answer{selectionLimit === 1 ? '' : 's'}.
-                {currentSelection.length > 0 ? ` ${currentSelection.length}/${selectionLimit} selected.` : ''}
+              <p className="mt-3 text-[0.875rem] font-medium text-[var(--accent-text)] tabular-nums">
+                Select {selectionLimit} {selectionLimit === 1 ? 'answer' : 'answers'}
+                {currentSelection.length > 0
+                  ? ` (${currentSelection.length}/${selectionLimit} selected)`
+                  : ''}
               </p>
             ) : null}
 
-            <div className="mt-5 space-y-3">
+            <div className="mt-6 space-y-3">
               {currentQuestion.options.map((option) => {
                 const isSelected = selectedOptions[currentQuestion.id]?.includes(option.id) ?? false;
                 const isSelectionLimitReached =
@@ -512,10 +548,10 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
                 return (
                   <div
                     key={option.id}
-                    className={`flex min-w-0 w-full items-center rounded-2xl border p-3 text-left transition ${
+                    className={`flex w-full min-w-0 items-center rounded-[11px] border px-3 py-2.5 text-left transition-[background-color,border-color] duration-150 ${
                       isSelected
-                        ? 'border-indigo-500 bg-indigo-50'
-                        : 'border-zinc-200 bg-white hover:border-zinc-300 hover:bg-zinc-100'
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-subtle)]/45'
                     }`}
                   >
                     <FormControlLabel
@@ -533,7 +569,7 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
                         />
                       }
                       label={
-                        <span className="block min-w-0 whitespace-normal break-words text-base font-medium text-zinc-800">
+                        <span className="block min-w-0 whitespace-normal break-words text-[1rem] leading-[1.55] text-[var(--text-primary)]">
                           {option.text}
                         </span>
                       }
@@ -549,12 +585,12 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
               })}
             </div>
 
-            <div className="mt-6 flex items-center justify-between gap-3 border-t border-zinc-200 pt-4">
+            <div className="mt-8 flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-5">
               <button
                 type="button"
                 onClick={() => setCurrentQuestionIndex((previous) => Math.max(0, previous - 1))}
                 disabled={currentQuestionIndex === 0}
-                className="md3-button md3-button-outlined disabled:cursor-not-allowed disabled:opacity-50"
+                className="qr-btn-secondary qr-btn-compact"
               >
                 Previous
               </button>
@@ -562,25 +598,28 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
               <button
                 type="button"
                 onClick={() =>
-                  setCurrentQuestionIndex((previous) => Math.min(quiz.questions.length - 1, previous + 1))
+                  setCurrentQuestionIndex((previous) =>
+                    Math.min(quiz.questions.length - 1, previous + 1)
+                  )
                 }
                 disabled={currentQuestionIndex === quiz.questions.length - 1}
-                className="md3-button disabled:cursor-not-allowed disabled:opacity-50"
+                className="qr-btn-primary qr-btn-compact"
               >
-                Next
+                Next question
               </button>
             </div>
-          </div>
+          </section>
 
-          <aside className="rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-sm font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                Questions
-              </h3>
-              <span className="text-xs text-zinc-500">{quiz.questions.length} total</span>
+          {/* Compact Question Navigator */}
+          <aside className="qr-surface h-fit p-5">
+            <div className="mb-4 flex items-baseline justify-between">
+              <h3 className="text-[1rem] font-semibold text-[var(--text-primary)]">Questions</h3>
+              <span className="text-[0.875rem] text-[var(--text-muted)] tabular-nums">
+                {progressPercent}% done
+              </span>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            <div className="grid grid-cols-5 gap-2 tabular-nums">
               {quiz.questions.map((question, index) => {
                 const isCurrent = index === currentQuestionIndex;
                 const isAnswered = (selectedOptions[question.id]?.length ?? 0) > 0;
@@ -590,55 +629,46 @@ export function QuizPlayer({ quiz, activeAttempt }: QuizPlayerProps) {
                     key={question.id}
                     type="button"
                     onClick={() => setCurrentQuestionIndex(index)}
-                    className={`flex h-12 items-center justify-center rounded-2xl border text-sm font-semibold transition ${
+                    className={`flex h-10 items-center justify-center rounded-[8px] border text-[0.875rem] font-semibold transition-[background-color,border-color,color] duration-150 cursor-pointer ${
                       isCurrent
-                        ? 'border-indigo-500 bg-indigo-600 text-white shadow-sm'
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-on)]'
                         : isAnswered
-                          ? 'border-emerald-300 bg-emerald-100 text-emerald-700'
-                          : 'border-zinc-200 bg-zinc-50 text-zinc-600 hover:border-zinc-300 hover:bg-zinc-100'
+                          ? 'border-[var(--status-correct-border)] bg-[var(--status-correct-bg)] text-[var(--status-correct)]'
+                          : 'border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-muted)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                     }`}
                     aria-label={`Go to question ${index + 1}`}
+                    aria-current={isCurrent ? 'step' : undefined}
                   >
                     {index + 1}
                   </button>
                 );
               })}
             </div>
+
+            <div className="mt-5 flex items-center justify-between border-t border-[var(--border-subtle)] pt-4 text-[0.875rem] text-[var(--text-muted)]">
+              <button
+                type="button"
+                onClick={saveProgress}
+                className="font-medium text-[var(--text-primary)] hover:underline cursor-pointer"
+              >
+                Save progress
+              </button>
+              {lastSavedAt ? <span className="tabular-nums">Saved {lastSavedAt}</span> : null}
+            </div>
+
+            <div className="mt-4">
+              <button
+                type="button"
+                onClick={submitQuiz}
+                disabled={isSubmitting}
+                className="qr-btn-primary w-full"
+              >
+                {isSubmitting ? 'Submitting...' : 'Finish quiz'}
+              </button>
+            </div>
           </aside>
         </div>
-
-        <div className="mt-8 flex flex-col gap-3 border-t border-zinc-200 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={saveProgress}
-              className="md3-button md3-button-outlined"
-            >
-              Save progress
-            </button>
-            <Link href="/quizzes" className="text-sm font-medium text-zinc-600 hover:text-zinc-900">
-              ← Back to quizzes
-            </Link>
-          </div>
-
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => router.push('/quizzes')}
-              className="md3-button md3-button-outlined"
-            >
-              Exit
-            </button>
-            <button
-              type="button"
-              onClick={submitQuiz}
-              className="md3-button"
-            >
-              Finish quiz
-            </button>
-          </div>
-        </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }

@@ -3,10 +3,8 @@
 import { useActionState, useState } from 'react';
 import Link from 'next/link';
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import LinearProgress from '@mui/material/LinearProgress';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import IconButton from '@mui/material/IconButton';
 import InputAdornment from '@mui/material/InputAdornment';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
@@ -38,14 +36,26 @@ export default function RegisterForm() {
 
   if (state?.success && state.user) {
     return (
-      <div id="register-success-card" className="flex flex-col items-center gap-6 py-3 text-center">
-        <Typography component="h2" variant="h5" sx={{ fontWeight: 700 }}>Account Created!</Typography>
-        <Typography variant="body2" color="text.secondary">
-          Welcome aboard, <strong>{state.user.name}</strong>. Your account has been registered successfully.
-        </Typography>
-        <div className="flex flex-col justify-center gap-3 sm:flex-row">
-          <Button component={Link} href="/" variant="contained">Go to Quizzes</Button>
-          <Button variant="outlined" onClick={() => window.location.reload()}>Register Another</Button>
+      <div id="register-success-card" className="flex flex-col items-center gap-5 py-2 text-center">
+        <h2 className="font-display text-[1.5rem] font-semibold text-[var(--text-primary)]">
+          Account created
+        </h2>
+        <p className="text-[1rem] text-[var(--text-muted)]">
+          Welcome,{' '}
+          <strong className="font-semibold text-[var(--text-primary)]">{state.user.name}</strong>.
+          Your account is ready.
+        </p>
+        <div className="flex w-full flex-col gap-3 sm:flex-row">
+          <Link href="/" className="qr-btn-primary flex-1">
+            Go to dashboard
+          </Link>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="qr-btn-secondary flex-1"
+          >
+            Register another
+          </button>
         </div>
       </div>
     );
@@ -53,7 +63,10 @@ export default function RegisterForm() {
 
   return (
     <form action={formAction} id="register-form" className="flex flex-col gap-5">
-      {state && !state.success && state.message ? <Alert severity="error">{state.message}</Alert> : null}
+      {state && !state.success && state.message ? (
+        <Alert severity="error">{state.message}</Alert>
+      ) : null}
+
       <TextField
         id="register-name"
         name="username"
@@ -66,6 +79,7 @@ export default function RegisterForm() {
         error={Boolean(state?.errors?.username)}
         helperText={state?.errors?.username?.[0]}
       />
+
       <TextField
         id="register-email"
         name="email"
@@ -79,6 +93,7 @@ export default function RegisterForm() {
         error={Boolean(state?.errors?.email)}
         helperText={state?.errors?.email?.[0]}
       />
+
       <TextField
         id="register-password"
         name="password"
@@ -109,16 +124,18 @@ export default function RegisterForm() {
           },
         }}
       />
-      <div className="flex flex-col gap-1">
-        <div className="flex justify-between">
-          <Typography variant="caption" color="text.secondary">Password strength</Typography>
-          <Typography variant="caption" sx={{ fontWeight: 700 }}>{strength.label}</Typography>
+
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between text-[0.875rem]">
+          <span className="text-[var(--text-muted)]">Password strength</span>
+          <span className="font-semibold text-[var(--text-primary)]">{strength.label}</span>
         </div>
         <LinearProgress variant="determinate" value={strength.score * 25} />
       </div>
-      <Button type="submit" variant="contained" size="large" disabled={isPending}>
+
+      <button type="submit" disabled={isPending} className="qr-btn-primary mt-1 w-full">
         {isPending ? 'Creating account...' : 'Create account'}
-      </Button>
+      </button>
     </form>
   );
 }
