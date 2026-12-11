@@ -19,6 +19,23 @@ services:
       retries: 15
       start_period: 15s
 
+  quiz-import:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quizrand-import
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_PROVIDER: mysql
+      DATABASE_URL: mysql://${DB_USER:-sendiko}:${DB_PASSWORD:-sendiko}@db:3306/${DB_NAME:-quizrand_production}
+    volumes:
+      - ./quiz:/app/quiz:ro
+    command: ["sh", "-c", "bunx prisma db push --skip-generate && bun scripts/import-quiz.ts ./quiz --skip-existing"]
+
   app:
     build:
       context: .
@@ -28,6 +45,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      quiz-import:
+        condition: service_completed_successfully
     environment:
       NODE_ENV: production
       DATABASE_PROVIDER: mysql
